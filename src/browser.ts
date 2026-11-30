@@ -2,7 +2,7 @@ import { chromium, type Browser, type Page } from "playwright";
 
 export class BrowserController {
   private browser: Browser | undefined;
-  private page: Page | undefined;
+  private pagePromise: Promise<Page> | undefined;
 
   async navigate(address: string): Promise<{ url: string; title: string }> {
     const url = new URL(address);
@@ -24,7 +24,7 @@ export class BrowserController {
 
   async click(selector: string): Promise<void> {
     const page = await this.getPage();
-    await page.locator(selector).click();
+    await page.locator(selector).first().click();
   }
 
   async screenshot(): Promise<Buffer> {
@@ -35,14 +35,34 @@ export class BrowserController {
   async close(): Promise<void> {
     await this.browser?.close();
     this.browser = undefined;
-    this.page = undefined;
+    this.pagePromise = undefined;
   }
 
   private async getPage(): Promise<Page> {
-    if (!this.page) {
-      this.browser = await chromium.launch({ headless: true });
-      this.page = await this.browser.newPage();
+    if (!this.pagePromise) {
+      const pagePromise = this.launchPage();
+      this.pagePromise = pagePromise;
+      void pagePromise.catch(() => {
+        if (this.pagePromise === pagePromise) {
+          this.pagePromise = undefined;
+        }
+      });
     }
-    return this.page;
+    return this.pagePromise;
+  }
+
+  private async launchPage(): Promise<Page> {
+    const browser = await chromium.launch({ headless: true });
+    this.browser = browser;
+
+    try {
+      return await browser.newPage();
+    } catch (error) {
+      await browser.close();
+      if (this.browser === browser) {
+        this.browser = undefined;
+      }
+      throw error;
+    }
   }
 }

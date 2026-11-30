@@ -6,17 +6,25 @@ provides navigation, page-text, click, and screenshot tools.
 
 ## Requirements
 
-- Node.js 22.18.0 or newer (includes built-in TypeScript type stripping for the
-  test files)
+- Node.js 22.18.0 or newer (the project uses the Node.js 22 release line)
 - npm
-- A supported Playwright browser and its operating-system dependencies
+- Chromium and its operating-system dependencies
 
-## Install from scratch
+## Install
 
-From the repository root:
+Use Node.js 22. With NVM, install and activate the version specified by
+`.nvmrc` from the repository root:
 
 ```sh
-npm install
+nvm install
+nvm use
+node --version
+```
+
+Install the project dependencies and Chromium:
+
+```sh
+npm ci
 npx playwright install chromium
 ```
 
@@ -26,7 +34,7 @@ On Linux, if Playwright reports missing system libraries, install them with:
 npx playwright install-deps chromium
 ```
 
-Build and run the test suite:
+Run the tests and build the MCP server:
 
 ```sh
 npm test
